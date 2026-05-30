@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记忆版 - 赛博朋克流光电子表</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: transparent; /* 外层背景保持透明 */
+        }
+
+        /* 严格遵循 240px x 100px 比例 */
+        .cyber-countdown {
+            width: 240px;
+            height: 100px;
+            background-color: #0b1013; 
+            border: 3.5px solid #2d383a; 
+            border-radius: 14px;
+            padding: 12px 14px 16px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 
+                inset 0 0 20px rgba(0, 0, 0, 0.9), 
+                0 10px 25px rgba(0, 0, 0, 0.5);
+            font-family: 'Share Tech Mono', monospace;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 电子表数字显示区域 */
+        .display-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            color: #4aff93; 
+            text-shadow: 
+                0 0 4px rgba(74, 255, 147, 0.5),
+                0 0 12px rgba(74, 255, 147, 0.8),
+                0 0 20px rgba(74, 255, 147, 0.4);
+        }
+
+        .time-wrapper {
+            position: relative;
+            width: 52px;
+            height: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .time-segment {
+            font-size: 45px;
+            font-weight: bold;
+            line-height: 1;
+            letter-spacing: -1px;
+            cursor: pointer;
+            transition: color 0.2s, text-shadow 0.2s;
+        }
+
+        .time-segment:hover {
+            color: #a0ffcc;
+            text-shadow: 0 0 15px rgba(160, 255, 204, 1);
+        }
+
+        /* 极简隐藏式数字输入框 */
+        .time-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #061e14;
+            border: 1.5px solid #4aff93;
+            border-radius: 6px;
+            color: #4aff93;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 36px;
+            font-weight: bold;
+            text-align: center;
+            outline: none;
+            display: none;
+            box-shadow: 0 0 12px rgba(74, 255, 147, 0.6);
+        }
+
+        .separator {
+            font-size: 34px;
+            line-height: 1;
+            animation: blink 1s step-start infinite;
+            padding-bottom: 6px;
+            font-weight: bold;
+        }
+
+        .paused .separator {
+            animation: none;
+            opacity: 0.4;
+        }
+
+        .labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #4aff93;
+            opacity: 0.75;
+            text-shadow: 0 0 4px rgba(74, 255, 147, 0.4);
+            font-weight: bold;
+            padding: 0 4px;
+            margin-bottom: 2px;
+        }
+
+        .label-item {
+            width: 52px;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        /* 底部的流光槽轨道 */
+        .flow-track {
+            position: absolute;
+            bottom: 6px;
+            left: 14px;
+            right: 14px;
+            height: 4px;
+            background-color: rgba(74, 255, 147, 0.15);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        /* 高能激光流动核心 */
+        .flow-bar {
+            position: absolute;
+            height: 100%;
+            width: 60px;
+            background: linear-gradient(90deg, transparent, #4aff93 70%, #ffffff);
+            box-shadow: 
+                0 0 8px rgba(74, 255, 147, 0.8),
+                0 0 15px rgba(74, 255, 147, 0.4);
+            animation: laser-flow 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        @keyframes laser-flow {
+            0% { left: -60px; opacity: 0; }
+            5% { opacity: 1; }
+            95% { opacity: 1; }
+            100% { left: 100%; opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cyber-countdown" id="countdownContainer">
+        <div class="display-screen">
+            <div class="time-wrapper">
+                <span class="time-segment" id="daysDisplay">02</span>
+                <input type="number" class="time-input" id="daysInput" min="0" max="99">
+            </div>
+            <span class="separator">:</span>
+            <div class="time-wrapper">
+                <span class="time-segment" id="hoursDisplay">12</span>
+                <input type="number" class="time-input" id="hoursInput" min="0" max="23">
+            </div>
+            <span class="separator">:</span>
+            <div class="time-wrapper">
+                <span class="time-segment" id="minutesDisplay">00</span>
+                <input type="number" class="time-input" id="minutesInput" min="0" max="59">
+            </div>
+        </div>
+
+        <div class="labels">
+            <span class="label-item">DAYS</span>
+            <span class="label-item">HOURS</span>
+            <span class="label-item">MINS</span>
+        </div>
+
+        <div class="flow-track">
+            <div class="flow-bar"></div>
+        </div>
+    </div>
+
+    <script>
+        let targetTimeMs;
+        let timerInterval;
+        let isEditing = false;
+
+        const container = document.getElementById('countdownContainer');
+        const segments = ['days', 'hours', 'minutes'];
+
+        // 【核心修改点 1】初始化时间加载逻辑
+        function initTargetTime() {
+            const savedTarget = localStorage.getItem('cyber_countdown_target');
+            
+            if (savedTarget) {
+                // 如果本地有保存的终点，直接读取
+                targetTimeMs = parseInt(savedTarget);
+            } else {
+                // 如果是第一次打开，默认倒计时 2天12小时，并存入本地
+                const defaultMs = (2 * 24 * 60 * 60 * 1000) + (12 * 60 * 60 * 1000);
+                targetTimeMs = Date.now() + defaultMs;
+                localStorage.setItem('cyber_countdown_target', targetTimeMs);
+            }
+        }
+
+        function updateCountdown() {
+            if (isEditing) return;
+
+            const now = Date.now();
+            const difference = targetTimeMs - now;
+
+            if (difference <= 0) {
+                segments.forEach(s => document.getElementById(`${s}Display`).innerText = '00');
+                clearInterval(timerInterval);
+                return;
+            }
+
+            const d = Math.floor(difference / (1000 * 60 * 60 * 24));
+            const h = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+
+            document.getElementById('daysDisplay').innerText = d.toString().padStart(2, '0');
+            document.getElementById('hoursDisplay').innerText = h.toString().padStart(2, '0');
+            document.getElementById('minutesDisplay').innerText = m.toString().padStart(2, '0');
+        }
+
+        function enterEditMode(type) {
+            isEditing = true;
+            container.classList.add('paused');
+            
+            const difference = Math.max(0, targetTimeMs - Date.now());
+            const currentValues = {
+                days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+                hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+                minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60))
+            };
+
+            segments.forEach(s => {
+                document.getElementById(`${s}Input`).value = currentValues[s];
+            });
+
+            const input = document.getElementById(`${type}Input`);
+            input.style.display = 'block';
+            input.focus();
+            input.select();
+        }
+
+        // 【核心修改点 2】退出编辑时，不仅计算新时间，同时写入缓存
+        function exitEditMode() {
+            if (!isEditing) return;
+
+            let d = parseInt(document.getElementById('daysInput').value) || 0;
+            let h = parseInt(document.getElementById('hoursInput').value) || 0;
+            let m = parseInt(document.getElementById('minutesInput').value) || 0;
+
+            d = Math.min(99, Math.max(0, d));
+            h = Math.min(23, Math.max(0, h));
+            m = Math.min(59, Math.max(0, m));
+
+            // 基于“当前点击保存的这一刻”重新往后推算终点
+            const totalMs = (d * 24 * 60 * 60 * 1000) + (h * 60 * 60 * 1000) + (m * 60 * 1000);
+            targetTimeMs = Date.now() + totalMs;
+
+            // 持久化保存到浏览器的本地存储中
+            localStorage.setItem('cyber_countdown_target', targetTimeMs);
+
+            segments.forEach(s => {
+                document.getElementById(`${s}Input`).style.display = 'none';
+            });
+
+            container.classList.remove('paused');
+            isEditing = false;
+            
+            updateCountdown();
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateCountdown, 1000);
+        }
+
+        segments.forEach(type => {
+            const display = document.getElementById(`${type}Display`);
+            const input = document.getElementById(`${type}Input`);
+
+            display.addEventListener('click', () => enterEditMode(type));
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') exitEditMode();
+            });
+
+            input.addEventListener('blur', () => {
+                setTimeout(() => {
+                    if (document.activeElement.className !== 'time-input') {
+                        exitEditMode();
+                    }
+                }, 50);
+            });
+        });
+
+        // 运行初始化
+        initTargetTime();
+        updateCountdown();
+        timerInterval = setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
