@@ -168,12 +168,12 @@
     <div class="cyber-countdown" id="countdownContainer">
         <div class="display-screen">
             <div class="time-wrapper">
-                <span class="time-segment" id="daysDisplay">02</span>
+                <span class="time-segment" id="daysDisplay">00</span>
                 <input type="number" class="time-input" id="daysInput" min="0" max="99">
             </div>
             <span class="separator">:</span>
             <div class="time-wrapper">
-                <span class="time-segment" id="hoursDisplay">12</span>
+                <span class="time-segment" id="hoursDisplay">00</span>
                 <input type="number" class="time-input" id="hoursInput" min="0" max="23">
             </div>
             <span class="separator">:</span>
@@ -202,18 +202,28 @@
         const container = document.getElementById('countdownContainer');
         const segments = ['days', 'hours', 'minutes'];
 
-        // 【核心修改点 1】初始化时间加载逻辑
+        // 【优化后的初始化时间逻辑】默认计算本月剩余时间，并增加跨月校验
         function initTargetTime() {
-            const savedTarget = localStorage.getItem('cyber_countdown_target');
+            const now = new Date();
+            // 生成当前年份和月份的唯一标识（例如："2026-6"）
+            const currentMonthKey = `${now.getFullYear()}-${now.getMonth()}`;
             
-            if (savedTarget) {
-                // 如果本地有保存的终点，直接读取
+            const savedTarget = localStorage.getItem('cyber_countdown_target');
+            const savedMonthKey = localStorage.getItem('cyber_countdown_month_key');
+            
+            // 只有当本地有缓存，且缓存的月份与当前月份相同时，才读取缓存
+            if (savedTarget && savedMonthKey === currentMonthKey) {
                 targetTimeMs = parseInt(savedTarget);
             } else {
-                // 如果是第一次打开，默认倒计时 2天12小时，并存入本地
-                const defaultMs = (2 * 24 * 60 * 60 * 1000) + (12 * 60 * 60 * 1000);
-                targetTimeMs = Date.now() + defaultMs;
+                // 否则（首次打开或进入了新的一月），动态计算本月剩余时间
+                // 下个月1号的 00:00:00
+                const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1, 0, 0, 0, 0);
+                
+                targetTimeMs = nextMonth.getTime();
+                
+                // 写入缓存
                 localStorage.setItem('cyber_countdown_target', targetTimeMs);
+                localStorage.setItem('cyber_countdown_month_key', currentMonthKey);
             }
         }
 
@@ -233,7 +243,10 @@
             const h = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
             const m = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
 
-            document.getElementById('daysDisplay').innerText = d.toString().padStart(2, '0');
+            // 如果本月剩余天数超过了99天（一般不会，单月最多31天），限制最大显示为99
+            const displayDays = Math.min(99, d);
+
+            document.getElementById('daysDisplay').innerText = displayDays.toString().padStart(2, '0');
             document.getElementById('hoursDisplay').innerText = h.toString().padStart(2, '0');
             document.getElementById('minutesDisplay').innerText = m.toString().padStart(2, '0');
         }
@@ -259,7 +272,6 @@
             input.select();
         }
 
-        // 【核心修改点 2】退出编辑时，不仅计算新时间，同时写入缓存
         function exitEditMode() {
             if (!isEditing) return;
 
@@ -277,6 +289,9 @@
 
             // 持久化保存到浏览器的本地存储中
             localStorage.setItem('cyber_countdown_target', targetTimeMs);
+            
+            // 手动修改后，将月份标识置为空，防止干扰下个月的自动更新逻辑
+            localStorage.removeItem('cyber_countdown_month_key');
 
             segments.forEach(s => {
                 document.getElementById(`${s}Input`).style.display = 'none';
